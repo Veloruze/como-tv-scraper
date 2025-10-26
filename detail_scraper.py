@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Dict, List, Optional
 from dataclasses import dataclass
 from dotenv import load_dotenv
+from tqdm import tqdm
 
 # Load environment variables
 load_dotenv()
@@ -224,7 +225,6 @@ class ComoTVDetailScraper:
         # Get related content
         related_data = {}
         if content_id:
-            print("    Fetching related content...")
             related_data = self.get_related_content(content_id)
 
         # Extract only required fields
@@ -282,35 +282,30 @@ class ComoTVDetailScraper:
             "failed": 0
         }
 
-        print("=" * 60)
-        print(f"DETAIL SCRAPING STARTED")
-        print("=" * 60)
-        print(f"Total content IDs: {len(content_ids)}")
-        print(f"Proxy: {'Enabled' if self.config.proxy_enabled else 'Disabled'}")
-        print(f"Output: {output_file}")
-        print("=" * 60)
-        print()
+        print("\n" + "=" * 70)
+        print(f"  🎬 DETAIL SCRAPING STARTED")
+        print("=" * 70)
+        print(f"  📦 Total Items : {len(content_ids)}")
+        print(f"  🌐 Proxy      : {'Enabled ✓' if self.config.proxy_enabled else 'Disabled ✗'}")
+        print(f"  🌍 Language   : {os.getenv('LANGUAGE_CODE', 'it-IT')}")
+        print(f"  📁 Output     : {output_file}")
+        print("=" * 70 + "\n")
 
-        start_time = time.time()
+        # Progress bar with custom format
+        pbar = tqdm(
+            content_ids,
+            desc="🔍 Scraping",
+            unit="item",
+            bar_format='{l_bar}{bar}| {n_fmt}/{total_fmt} [{elapsed}<{remaining}, {rate_fmt}]',
+            colour='green',
+            ncols=100
+        )
 
-        for idx, content_id in enumerate(content_ids, 1):
-            progress = (idx / len(content_ids)) * 100
-            elapsed = time.time() - start_time
-
-            # Calculate ETA
-            if idx > 1:
-                avg_time = elapsed / (idx - 1)
-                remaining = (len(content_ids) - idx) * avg_time
-                eta_min = int(remaining / 60)
-                eta_sec = int(remaining % 60)
-                eta_str = f"ETA: {eta_min}m {eta_sec}s"
-            else:
-                eta_str = "ETA: calculating..."
-
-            print(f"[{idx}/{len(content_ids)}] {progress:.1f}% | {eta_str}")
-            print(f"  ID: {content_id}")
-
+        for content_id in pbar:
             try:
+                # Update progress bar description with current content
+                pbar.set_description(f"🔍 Scraping [{summary['successful']}✓ {summary['failed']}✗]")
+
                 result = self.get_content_detail(content_id)
 
                 if result:
@@ -319,23 +314,24 @@ class ComoTVDetailScraper:
                     if extracted:
                         all_data.append(extracted)
                         summary["successful"] += 1
-                        print(f"  ✓ {extracted.get('name', 'Unknown')[:60]}")
+                        # Show success in postfix
+                        pbar.set_postfix_str(f"✓ {extracted.get('name', 'Unknown')[:40]}")
                     else:
                         summary["failed"] += 1
-                        print(f"  ✗ No detail data found")
+                        pbar.set_postfix_str(f"✗ No data")
                 else:
                     summary["failed"] += 1
-                    print(f"  ✗ Request failed")
+                    pbar.set_postfix_str(f"✗ Failed")
 
             except Exception as e:
-                print(f"  ✗ Error: {e}")
                 summary["failed"] += 1
+                pbar.set_postfix_str(f"✗ Error: {str(e)[:30]}")
 
             # Delay between requests
-            if idx < len(content_ids) and self.config.delay_between_requests > 0:
+            if self.config.delay_between_requests > 0:
                 time.sleep(self.config.delay_between_requests)
 
-            print()
+        pbar.close()
 
         # Save results
         self._print_summary(all_data, output_file, summary)
