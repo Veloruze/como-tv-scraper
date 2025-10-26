@@ -3,11 +3,13 @@ import json
 import csv
 import time
 import os
+import threading
 from datetime import datetime
 from typing import Dict, List, Optional
 from dataclasses import dataclass
 from dotenv import load_dotenv
 from tqdm import tqdm
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 # Load environment variables
 load_dotenv()
@@ -28,6 +30,9 @@ class DetailScraperConfig:
 
     # Rate Limiting
     delay_between_requests: float = 0.3
+
+    # Threading Configuration
+    max_workers: int = int(os.getenv("MAX_WORKERS", "4"))
 
     # Proxy Configuration
     proxy_enabled: bool = os.getenv("PROXY_ENABLED", "true").lower() == "true"
@@ -283,17 +288,46 @@ class ComoTVDetailScraper:
         }
 
         print("\n" + "=" * 70)
-        print(f"  🎬 DETAIL SCRAPING STARTED")
+        print(f"  🎬 DETAIL SCRAPING STARTED (THREADING ENABLED)")
         print("=" * 70)
         print(f"  📦 Total Items : {len(content_ids)}")
+        print(f"  🧵 Workers     : {self.config.max_workers}")
         print(f"  🌐 Proxy      : {'Enabled ✓' if self.config.proxy_enabled else 'Disabled ✗'}")
         print(f"  🌍 Language   : {os.getenv('LANGUAGE_CODE', 'it-IT')}")
         print(f"  📁 Output     : {output_file}")
         print("=" * 70 + "\n")
 
-        # Progress bar with custom format
+        # Thread-safe lock for summary updates
+        lock = threading.Lock()
+
+        # Helper function to process single content
+        def process_content(content_id: str) -> Optional[Dict]:
+            try:
+                result = self.get_content_detail(content_id)
+
+                if result:
+                    extracted = self.extract_detail_data(result, content_id)
+
+                    if extracted:
+                        with lock:
+                            summary["successful"] += 1
+                        return extracted
+                    else:
+                        with lock:
+                            summary["failed"] += 1
+                else:
+                    with lock:
+                        summary["failed"] += 1
+
+            except Exception as e:
+                with lock:
+                    summary["failed"] += 1
+
+            return None
+
+        # Progress bar with custom format (thread-safe)
         pbar = tqdm(
-            content_ids,
+            total=len(content_ids),
             desc="🔍 Scraping",
             unit="item",
             bar_format='{l_bar}{bar}| {n_fmt}/{total_fmt} [{elapsed}<{remaining}, {rate_fmt}]',
@@ -301,35 +335,36 @@ class ComoTVDetailScraper:
             ncols=100
         )
 
-        for content_id in pbar:
-            try:
-                # Update progress bar description with current content
-                pbar.set_description(f"🔍 Scraping [{summary['successful']}✓ {summary['failed']}✗]")
+        # Use ThreadPoolExecutor for parallel scraping
+        with ThreadPoolExecutor(max_workers=self.config.max_workers) as executor:
+            # Submit all tasks
+            future_to_id = {executor.submit(process_content, cid): cid for cid in content_ids}
 
-                result = self.get_content_detail(content_id)
+            # Process completed tasks
+            for future in as_completed(future_to_id):
+                content_id = future_to_id[future]
 
-                if result:
-                    extracted = self.extract_detail_data(result, content_id)
+                try:
+                    result = future.result()
 
-                    if extracted:
-                        all_data.append(extracted)
-                        summary["successful"] += 1
-                        # Show success in postfix
-                        pbar.set_postfix_str(f"✓ {extracted.get('name', 'Unknown')[:40]}")
+                    if result:
+                        with lock:
+                            all_data.append(result)
+                        pbar.set_postfix_str(f"✓ {result.get('name', 'Unknown')[:40]}")
                     else:
-                        summary["failed"] += 1
-                        pbar.set_postfix_str(f"✗ No data")
-                else:
-                    summary["failed"] += 1
-                    pbar.set_postfix_str(f"✗ Failed")
+                        pbar.set_postfix_str(f"✗ Failed")
 
-            except Exception as e:
-                summary["failed"] += 1
-                pbar.set_postfix_str(f"✗ Error: {str(e)[:30]}")
+                except Exception as e:
+                    pbar.set_postfix_str(f"✗ Error: {str(e)[:30]}")
 
-            # Delay between requests
-            if self.config.delay_between_requests > 0:
-                time.sleep(self.config.delay_between_requests)
+                # Update progress bar
+                with lock:
+                    pbar.set_description(f"🔍 Scraping [{summary['successful']}✓ {summary['failed']}✗]")
+                pbar.update(1)
+
+                # Delay between requests (rate limiting)
+                if self.config.delay_between_requests > 0:
+                    time.sleep(self.config.delay_between_requests / self.config.max_workers)
 
         pbar.close()
 
