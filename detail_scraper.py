@@ -18,7 +18,7 @@ class DetailScraperConfig:
 
     # API Configuration
     base_url: str = "https://login-tv.comofootball.com/boapi/v1/content/detail"
-    mac_address: str = os.getenv("COMO_TV_MAC_ADDRESS", "1093b627-e5da-4161-a128-6e81acc8a066")
+    mac_address: str = "1093b627-e5da-4161-a128-6e81acc8a066"
 
     # Request Configuration
     timeout: int = 60  # Increased for slow proxy
