@@ -6,6 +6,10 @@ import os
 from datetime import datetime
 from typing import Dict, List, Optional
 from dataclasses import dataclass
+from dotenv import load_dotenv
+
+# Load environment variables
+load_dotenv()
 
 
 @dataclass
@@ -14,20 +18,20 @@ class DetailScraperConfig:
 
     # API Configuration
     base_url: str = "https://login-tv.comofootball.com/boapi/v1/content/detail"
-    mac_address: str = "b7cfb96f-7971-42f7-8a00-93d6c165e134"
+    mac_address: str = os.getenv("COMO_TV_MAC_ADDRESS", "1093b627-e5da-4161-a128-6e81acc8a066")
 
     # Request Configuration
-    timeout: int = 30
+    timeout: int = 60  # Increased for slow proxy
     max_retries: int = 3
-    retry_delay: int = 2
+    retry_delay: int = 5  # Increased delay between retries
 
     # Rate Limiting
     delay_between_requests: float = 0.3
 
     # Proxy Configuration
-    proxy_enabled: bool = False
-    proxy_http: Optional[str] = None
-    proxy_https: Optional[str] = None
+    proxy_enabled: bool = os.getenv("PROXY_ENABLED", "true").lower() == "true"
+    proxy_http: Optional[str] = os.getenv("PROXY_URL")
+    proxy_https: Optional[str] = os.getenv("PROXY_URL")
 
     def get_proxies(self) -> Optional[Dict[str, str]]:
         """Get proxy configuration dictionary"""
@@ -74,7 +78,7 @@ class ComoTVDetailScraper:
             "x-areacode": "3175395",
             "x-devicemodel": "Chrome 141.0.0.0",
             "x-devicetype": "pc",
-            "x-languagecode": "it-IT",
+            "x-languagecode": os.getenv("LANGUAGE_CODE", "it-IT"),
             "x-mac": self.config.mac_address,
             "x-profileid": "9ea7675faef04a0b94404413c9753647",
             "x-requesttoken": "k35nJE7ZIymPUFCQwTIU24OOLiPojDeV",
@@ -440,15 +444,8 @@ def load_content_ids_from_csv(csv_file: str) -> List[str]:
 def main():
     """Example usage"""
 
-    # Configuration with proxy
-    proxy_url = "http://zyvwgcz92ku6gqh-country-it:42qyb5mzajm3uzq@rp.scrapegw.com:6060"
-
-    config = DetailScraperConfig(
-        proxy_enabled=True,
-        proxy_http=proxy_url,
-        proxy_https=proxy_url,
-        delay_between_requests=0.5  # 500ms delay between requests
-    )
+    # Configuration loaded from .env
+    config = DetailScraperConfig()
 
     scraper = ComoTVDetailScraper(config)
 

@@ -6,6 +6,10 @@ import os
 from datetime import datetime
 from typing import Dict, List, Optional
 from dataclasses import dataclass
+from dotenv import load_dotenv
+
+# Load environment variables
+load_dotenv()
 
 
 @dataclass
@@ -14,21 +18,21 @@ class ScraperConfig:
 
     # API Configuration
     base_url: str = "https://login-tv.comofootball.com/boapi/v1/content/list"
-    mac_address: str = "1093b627-e5da-4161-a128-6e81acc8a066"
+    mac_address: str = os.getenv("COMO_TV_MAC_ADDRESS", "1093b627-e5da-4161-a128-6e81acc8a066")
 
     # Request Configuration
-    timeout: int = 30
+    timeout: int = 60  # Increased for slow proxy
     max_retries: int = 3
-    retry_delay: int = 2
+    retry_delay: int = 5  # Increased delay between retries
 
     # Rate Limiting
     delay_between_categories: float = 0.5
     delay_between_pages: float = 0.2
 
     # Proxy Configuration
-    proxy_enabled: bool = False
-    proxy_http: Optional[str] = None  # e.g., "http://user:pass@host:port"
-    proxy_https: Optional[str] = None  # e.g., "https://user:pass@host:port"
+    proxy_enabled: bool = os.getenv("PROXY_ENABLED", "true").lower() == "true"
+    proxy_http: Optional[str] = os.getenv("PROXY_URL")
+    proxy_https: Optional[str] = os.getenv("PROXY_URL")
 
     def get_proxies(self) -> Optional[Dict[str, str]]:
         """Get proxy configuration dictionary"""
@@ -76,7 +80,7 @@ class ComoTVScraper:
             "x-areacode": "1643084",
             "x-devicemodel": "Chrome 141.0.0.0",
             "x-devicetype": "pc",
-            "x-languagecode": "en_US",
+            "x-languagecode": os.getenv("LANGUAGE_CODE", "it-IT"),
             "x-mac": self.config.mac_address,
             "x-profileid": "9ea7675faef04a0b94404413c9753647",
             "x-requesttoken": "vKiDQfgUcs3Ez7IrGShLv2JAFgTgM6Oz",
@@ -367,21 +371,19 @@ class ComoTVScraper:
 def main():
     """Example usage"""
 
-    # Configuration with proxy
-    proxy_url = "http://zyvwgcz92ku6gqh-country-it:42qyb5mzajm3uzq@rp.scrapegw.com:6060"
-
-    config = ScraperConfig(
-        proxy_enabled=True,
-        proxy_http=proxy_url,
-        proxy_https=proxy_url
-    )
+    # Configuration loaded from .env
+    config = ScraperConfig()
 
     scraper = ComoTVScraper(config)
 
-    # Scan all categories from 1 to 1000
+    # Get category range from .env
+    start_id = int(os.getenv("CATEGORY_START", "1"))
+    end_id = int(os.getenv("CATEGORY_END", "1000"))
+
+    # Scan all categories
     scraper.scan_all_categories(
-        start_id=200,
-        end_id=500,
+        start_id=start_id,
+        end_id=end_id,
         output_file="output/all_categories.csv"
     )
 

@@ -1,227 +1,388 @@
-# Como TV Scraper
+<div align="center">
 
-Scraper untuk mengambil data konten dari Como TV berdasarkan kategori dengan dukungan proxy dan retry mechanism.
+# 🎬 Como TV Scraper
 
-## Fitur
+*A powerful web scraper for Como TV content with Telegram bot control*
 
-- ✅ Scrape konten dari category 1-1000
-- ✅ Proxy support (HTTP/HTTPS)
-- ✅ Automatic retry mechanism (3x)
-- ✅ Rate limiting protection
-- ✅ Export ke single CSV file
-- ✅ Progress tracking
-- ✅ Error handling
+[![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)](https://www.python.org/downloads/)
+[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-## Instalasi
+[Features](#-features) • [Quick Start](#-quick-start) • [Documentation](#-documentation) • [Telegram Bot](#-telegram-bot)
+
+</div>
+
+---
+
+## ✨ Features
+
+<table>
+<tr>
+<td width="50%">
+
+### 🔍 Web Scraping
+- 📦 Scrape 1-1000 categories automatically
+- 📄 Extract detailed content information
+- 🔗 Fetch related content (up to 10 items)
+- 🌐 Multi-language support (IT/EN)
+- 🔄 Automatic retry mechanism
+- ⏱️ Smart rate limiting
+
+</td>
+<td width="50%">
+
+### 🤖 Telegram Bot
+- 📱 Remote control via Telegram
+- 📊 Real-time progress tracking
+- 📥 Direct file downloads
+- ⚙️ Live configuration updates
+- 🧹 Integrated data cleaning
+- 🌍 Proxy support
+
+</td>
+</tr>
+</table>
+
+### 🛡️ Additional Features
+- ✅ Proxy support (HTTP/HTTPS) with authentication
+- ✅ Duplicate removal & data cleaning
+- ✅ CSV export with custom fields
+- ✅ Environment-based configuration (.env)
+- ✅ Progress tracking with ETA
+- ✅ Error handling & logging
+
+---
+
+## 🚀 Quick Start
+
+### 1️⃣ Installation
 
 ```bash
-# Clone repository atau download files
-cd Como\ TV\ Scraper
+# Clone repository
+git clone https://github.com/Veloruze/como-tv-scraper.git
+cd como-tv-scraper
 
 # Install dependencies
 pip install -r requirements.txt
 ```
 
-## Konfigurasi
+### 2️⃣ Configuration
 
-### Tanpa Proxy
-
-```python
-from como_tv_scraper import ComoTVScraper, ScraperConfig
-
-config = ScraperConfig()
-scraper = ComoTVScraper(config)
-```
-
-### Dengan Proxy
-
-```python
-config = ScraperConfig(
-    proxy_enabled=True,
-    proxy_http="http://username:password@host:port",
-    proxy_https="http://username:password@host:port"
-)
-scraper = ComoTVScraper(config)
-```
-
-### Custom Configuration
-
-```python
-config = ScraperConfig(
-    # Retry settings
-    max_retries=5,
-    retry_delay=3,
-    timeout=60,
-
-    # Rate limiting
-    delay_between_categories=1.0,
-    delay_between_pages=0.5,
-
-    # Proxy
-    proxy_enabled=True,
-    proxy_http="http://user:pass@proxy:port"
-)
-```
-
-## Penggunaan
-
-### Basic Usage
-
-Edit `como_tv_scraper.py` di fungsi `main()` lalu jalankan:
+Create `.env` file from template:
 
 ```bash
+cp .env.example .env
+```
+
+Edit `.env` with your settings:
+
+```env
+# Telegram Bot (optional - only if using bot)
+TELEGRAM_BOT_TOKEN=your_bot_token_here
+
+# Proxy Configuration
+PROXY_URL=http://username:password@proxy.com:port
+PROXY_ENABLED=true
+
+# Scraper Settings
+LANGUAGE_CODE=it-IT
+CATEGORY_START=1
+CATEGORY_END=1000
+```
+
+### 3️⃣ Run Scraper
+
+```bash
+# Scrape categories
 python como_tv_scraper.py
-```
 
-### Custom Range
+# Clean data (remove duplicates)
+python clean_data.py
 
-```python
-from como_tv_scraper import ComoTVScraper, ScraperConfig
-
-config = ScraperConfig()
-scraper = ComoTVScraper(config)
-
-# Scan category 1-100
-scraper.scan_all_categories(
-    start_id=1,
-    end_id=100,
-    output_file="output/categories_1_100.csv"
-)
-```
-
-### Single Category
-
-```python
-# Scrape single category
-data = scraper.scrape_category_all_pages(
-    category_id="223",
-    page_size=20
-)
-
-# Save to CSV
-scraper.save_to_csv(data, "output/category_223.csv")
-```
-
-## Output
-
-File CSV akan tersimpan di folder `output/` dengan format:
-
-```csv
-categoryId,categoryName,title,contentId
-223,Discover Como,DISCOVER COMO | JOURNEY TO SINIGAGLIA,0861ba1a-0726-4072-a9e0-3796787009df
-223,Discover Como,DISCOVER COMO | ICONIC SPOTS ON THE LAKE,43949fa2-7640-40d4-8262-451ad763e434
-```
-
-## Detail Scraper
-
-Untuk mendapatkan informasi detail dari setiap content:
-
-```bash
+# Scrape details
 python detail_scraper.py
 ```
 
-Script akan:
-1. Load content IDs dari `output/all_categories.csv`
-2. Fetch detail untuk setiap content ID
-3. Save ke `output/content_details.csv`
+---
 
-### Detail Fields
+## 🤖 Telegram Bot
 
-CSV output akan berisi:
-- `contentId`, `name`, `description`
-- `duration`, `releaseDate`
-- `director`, `actor`
-- `type`, `mediaType`, `contentGrade`
-- `score`, `star`
-- `poster`, `background`
-- `episodeTotal`, `episodeUpdated`
-- `categoryName`, `categoryId`
+Control everything from Telegram with an interactive bot interface!
 
-## Data Cleaning
+### Setup Telegram Bot
 
-Membersihkan data dari duplicate contentId dan rows kosong:
+1. **Create Bot**
+   - Open Telegram → Search `@BotFather`
+   - Send `/newbot` and follow instructions
+   - Copy the bot token
 
-```bash
-python clean_data.py
+2. **Configure**
+   ```env
+   TELEGRAM_BOT_TOKEN=1234567890:ABCdefGHIjklMNOpqrsTUVwxyz
+   ```
+
+3. **Run Bot**
+   ```bash
+   python telegram_bot.py
+   ```
+
+### Bot Commands
+
+| Command | Description |
+|---------|-------------|
+| `/start` | Show main menu with interactive buttons |
+| `/setlang <code>` | Set language (`it-IT` or `en_US`) |
+| `/setproxy <url>` | Configure proxy URL |
+| `/setrange <start> <end>` | Set category range |
+| `/toggleproxy` | Enable/disable proxy |
+
+### Interactive Menu
+
+```
+📁 Scrape Categories  →  Scrape all categories
+📄 Scrape Details    →  Get detailed content info
+🧹 Clean Data        →  Remove duplicates
+📊 Status            →  Check scraping progress
+⚙️ Settings          →  View configuration
+📥 Download          →  Get CSV files
 ```
 
-Script akan:
-1. Remove duplicate berdasarkan `contentId`
-2. Remove rows dengan title/contentId kosong
-3. Generate file cleaned:
-   - `output/all_categories_cleaned.csv`
-   - `output/content_details_cleaned.csv`
+### Workflow
 
-Cleaning otomatis detect file yang ada dan skip yang tidak ada.
+```mermaid
+graph LR
+    A[📁 Scrape Categories] --> B[🧹 Clean Data]
+    B --> C[📄 Scrape Details]
+    C --> D[📥 Download Results]
+```
 
-## Struktur Project
+---
+
+## 📖 Documentation
+
+### Category Scraper
+
+Scrapes content from categories with pagination support.
+
+```python
+from como_tv_scraper import ComoTVScraper, ScraperConfig
+
+# Auto-load from .env
+config = ScraperConfig()
+scraper = ComoTVScraper(config)
+
+# Scan categories
+scraper.scan_all_categories(
+    start_id=1,
+    end_id=1000,
+    output_file="output/all_categories.csv"
+)
+```
+
+**Output:** `categoryId`, `categoryName`, `title`, `contentId`
+
+### Detail Scraper
+
+Fetches detailed information for each content item.
+
+```python
+from detail_scraper import ComoTVDetailScraper, load_content_ids_from_csv
+
+# Load config from .env
+scraper = ComoTVDetailScraper()
+
+# Load content IDs from categories
+content_ids = load_content_ids_from_csv("output/all_categories_cleaned.csv")
+
+# Scrape details
+scraper.scrape_multiple_details(
+    content_ids=content_ids,
+    output_file="output/content_details.csv"
+)
+```
+
+**Output:** `contentId`, `name`, `type`, `templateModel`, `area`, `contentGrade`, `description`, `duration`, `categoryName`, `watermarkId`, `RelatedCount`, `Related1-10`
+
+### Data Cleaning
+
+Remove duplicates and empty rows automatically.
+
+```python
+from clean_data import clean_categories_csv, clean_details_csv
+
+# Clean category data
+clean_categories_csv()
+
+# Clean details data
+clean_details_csv()
+```
+
+---
+
+## ⚙️ Configuration
+
+### Environment Variables
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `TELEGRAM_BOT_TOKEN` | - | Telegram bot token from @BotFather |
+| `PROXY_URL` | - | Proxy URL with credentials |
+| `PROXY_ENABLED` | `true` | Enable/disable proxy |
+| `LANGUAGE_CODE` | `it-IT` | API language (`it-IT` or `en_US`) |
+| `CATEGORY_START` | `1` | Start category ID |
+| `CATEGORY_END` | `1000` | End category ID |
+| `COMO_TV_MAC_ADDRESS` | auto | MAC address for API |
+
+### Proxy Format
 
 ```
-Como TV Scraper/
-├── .gitignore
-├── como_tv_scraper.py          # Category list scraper
-├── detail_scraper.py           # Content detail scraper
-├── clean_data.py               # Data cleaning utility
-├── requirements.txt            # Python dependencies
-├── README.md                   # Documentation
-└── output/                     # Output folder (CSV files)
+http://username:password@host:port
+```
+
+**Example:**
+```
+http://user123-country-it:pass456@proxy.com:6060
+```
+
+---
+
+## 📁 Project Structure
+
+```
+como-tv-scraper/
+├── 📄 como_tv_scraper.py      # Category scraper
+├── 📄 detail_scraper.py       # Detail scraper
+├── 📄 clean_data.py           # Data cleaning utility
+├── 🤖 telegram_bot.py         # Telegram bot interface
+├── 📋 requirements.txt        # Python dependencies
+├── 🔧 .env.example            # Configuration template
+├── 📖 README.md               # This file
+└── 📂 output/                 # Output directory
     ├── all_categories.csv           # Raw category data
-    ├── all_categories_cleaned.csv   # Cleaned category data
-    ├── content_details.csv          # Raw detail data
-    └── content_details_cleaned.csv  # Cleaned detail data
+    ├── all_categories_cleaned.csv   # Cleaned categories
+    ├── content_details.csv          # Raw details
+    └── content_details_cleaned.csv  # Cleaned details
 ```
 
-## Troubleshooting
+---
 
-### Connection Errors
+## 🔧 Troubleshooting
 
-Jika terjadi error koneksi (DNS, timeout, dll):
-- Script akan otomatis retry 3x
-- Pastikan koneksi internet stabil
-- Coba gunakan proxy jika ada blocking
+<details>
+<summary><b>Connection Errors / Timeouts</b></summary>
 
-### Rate Limiting
+- ✅ Script auto-retries 3x with 5s delay
+- ✅ Increase timeout in scraper config
+- ✅ Check proxy connection
+- ✅ Verify internet stability
 
-Jika terlalu banyak request:
-- Increase `delay_between_categories` (default: 0.5s)
-- Increase `delay_between_pages` (default: 0.2s)
+</details>
 
-### Proxy Issues
+<details>
+<summary><b>Proxy Not Working</b></summary>
 
-- Pastikan format proxy benar: `http://username:password@host:port`
-- Test proxy dengan curl: `curl -x http://user:pass@proxy:port https://google.com`
+- ✅ Verify proxy URL format
+- ✅ Test proxy: `curl -x http://user:pass@proxy:port https://google.com`
+- ✅ Check proxy credentials
+- ✅ Try disabling proxy: `PROXY_ENABLED=false`
 
-## Progress Output
+</details>
 
+<details>
+<summary><b>Telegram Bot Not Responding</b></summary>
+
+- ✅ Verify token in `.env` file
+- ✅ Check bot is running: `python telegram_bot.py`
+- ✅ Ensure `.env` file exists and formatted correctly
+- ✅ Check internet connection
+
+</details>
+
+<details>
+<summary><b>No Data Found</b></summary>
+
+- ✅ Verify language code (`it-IT` works best)
+- ✅ Check proxy is working (timeout = no data)
+- ✅ Try different category range
+- ✅ Increase timeout to 60s
+
+</details>
+
+---
+
+## 📊 Sample Output
+
+### Category Scraping
 ```
 Starting scan of categories 1 to 1000...
 Proxy enabled: True
+Language: it-IT
 
-[1/1000] Scanning category 1...
-  Scraping page 0...
-  No data found
-
-[223/1000] Scanning category 223...
+[206/1000] Scanning category 206...
   Scraping page 0...
   Scraping page 1...
-  Found 93 items
+  Found 45 items
 
 ==================================================
 SCAN COMPLETE!
 ==================================================
 Total categories scanned: 1000
-Successful: 45
-Failed/Empty: 955
-Total items collected: 5420
+Successful: 127
+Failed/Empty: 873
+Total items collected: 4,325
 Output file: output/all_categories.csv
 ==================================================
 ```
 
-## Requirements
+### Detail Scraping
+```
+[1234/4325] 28.5% | ETA: 45m 23s
+  ID: abc123-def456-ghi789
+  ✓ Copa Argentina - Highlights Final
+    Fetching related content...
+    Related: 8 items found
+```
 
-- Python 3.8+
-- requests >= 2.31.0
+---
 
-## License
+## 🔐 Security
 
-MIT License
+> **⚠️ Important Security Notes**
+
+- 🔒 **NEVER** commit `.env` file to git (already in `.gitignore`)
+- 🔒 **NEVER** share your Telegram bot token publicly
+- 🔒 Keep proxy credentials secure
+- 🔒 Use `.env.example` as template only (no real credentials)
+
+---
+
+## 📦 Requirements
+
+- Python 3.8 or higher
+- `requests >= 2.31.0`
+- `python-telegram-bot >= 20.0` (for bot only)
+- `python-dotenv >= 1.0.0`
+
+---
+
+## 📝 License
+
+MIT License - see [LICENSE](LICENSE) file for details
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome! Feel free to:
+- 🐛 Report bugs
+- 💡 Suggest features
+- 🔧 Submit pull requests
+
+---
+
+<div align="center">
+
+**Made with ❤️ using Python**
+
+[⬆ Back to Top](#-como-tv-scraper)
+
+</div>
