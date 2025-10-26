@@ -175,33 +175,40 @@ class ComoTVDetailScraper:
         for i in range(1, 11):
             related_data[f"Related{i}"] = ""
 
-        try:
-            self.headers["x-timestamp"] = str(int(datetime.now().timestamp() * 1000))
+        # Retry mechanism (max 3 attempts)
+        for attempt in range(self.config.max_retries):
+            try:
+                self.headers["x-timestamp"] = str(int(datetime.now().timestamp() * 1000))
 
-            response = requests.post(
-                related_url,
-                headers=self.headers,
-                json=payload,
-                timeout=self.config.timeout,
-                proxies=proxies
-            )
-            response.raise_for_status()
-            result = response.json()
+                response = requests.post(
+                    related_url,
+                    headers=self.headers,
+                    json=payload,
+                    timeout=self.config.timeout,
+                    proxies=proxies
+                )
+                response.raise_for_status()
+                result = response.json()
 
-            # Extract related content names
-            related_list = result.get("contents", [])[:10]  # Limit to 10
-            related_data["RelatedCount"] = len(related_list)
+                # Extract related content names
+                related_list = result.get("contents", [])[:10]  # Limit to 10
+                related_data["RelatedCount"] = len(related_list)
 
-            # Fill Related1 to Related10 with names
-            for idx, item in enumerate(related_list, 1):
-                name = item.get("name", "")
-                related_data[f"Related{idx}"] = name
+                # Fill Related1 to Related10 with names
+                for idx, item in enumerate(related_list, 1):
+                    name = item.get("name", "")
+                    related_data[f"Related{idx}"] = name
 
-            return related_data
+                return related_data
 
-        except Exception as e:
-            print(f"    Warning: Failed to get related content: {type(e).__name__}")
-            return related_data
+            except requests.exceptions.RequestException as e:
+                if attempt < self.config.max_retries - 1:
+                    # Retry with delay
+                    time.sleep(self.config.retry_delay)
+                # Continue to next attempt or fall through to return empty
+
+        # All retries failed, return empty related data
+        return related_data
 
     def extract_detail_data(self, response: Dict, content_id: str = "") -> Optional[Dict]:
         """
