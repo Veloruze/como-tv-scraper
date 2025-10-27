@@ -43,11 +43,13 @@
 </table>
 
 ### 🛡️ Additional Features
+- ✅ **Multi-threading** (4 parallel workers for 4x speed)
 - ✅ Proxy support (HTTP/HTTPS) with authentication
+- ✅ **3x retry mechanism** for all requests (SSLError, Timeout, etc.)
 - ✅ Duplicate removal & data cleaning
+- ✅ **Fancy progress bar** with live stats & ETA
 - ✅ CSV export with custom fields
 - ✅ Environment-based configuration (.env)
-- ✅ Progress tracking with ETA
 - ✅ Error handling & logging
 
 ---
@@ -87,6 +89,7 @@ PROXY_ENABLED=true
 LANGUAGE_CODE=it-IT
 CATEGORY_START=1
 CATEGORY_END=1000
+MAX_WORKERS=4
 ```
 
 ### 3️⃣ Run Scraper
@@ -227,10 +230,10 @@ clean_details_csv()
 | `TELEGRAM_BOT_TOKEN` | - | Telegram bot token from @BotFather |
 | `PROXY_URL` | - | Proxy URL with credentials |
 | `PROXY_ENABLED` | `true` | Enable/disable proxy |
-| `LANGUAGE_CODE` | `it-IT` | API language (`it-IT` or `en_US`) |
+| `LANGUAGE_CODE` | `it-IT` | API language (see Language Options below) |
 | `CATEGORY_START` | `1` | Start category ID |
 | `CATEGORY_END` | `1000` | End category ID |
-| `COMO_TV_MAC_ADDRESS` | auto | MAC address for API |
+| `MAX_WORKERS` | `4` | Number of parallel threads (1-10 recommended) |
 
 ### Proxy Format
 
@@ -242,6 +245,15 @@ http://username:password@host:port
 ```
 http://user123-country-it:pass456@proxy.com:6060
 ```
+
+### Language Options
+
+| Code | Language | Status | Notes |
+|------|----------|--------|-------|
+| `it-IT` | Italian (Italy) | ✅ **Recommended** | Excellent data quality, best results |
+| `en_US` | English (US) | ⚠️ Limited | Poor/no data availability |
+
+**Note:** Como TV is Italy-based, so Italian language provides the most comprehensive content.
 
 ---
 
@@ -335,11 +347,15 @@ Output file: output/all_categories.csv
 
 ### Detail Scraping
 ```
-[1234/4325] 28.5% | ETA: 45m 23s
-  ID: abc123-def456-ghi789
-  ✓ Copa Argentina - Highlights Final
-    Fetching related content...
-    Related: 8 items found
+Scraping content details with 4 workers...
+100%|████████████████████| 4325/4325 [1:23:45<00:00, 51.67it/s]
+
+Results:
+  ✓ Successful: 4,312
+  ✗ Failed: 13
+  📊 Total: 4,325
+
+Output saved to: output/content_details.csv
 ```
 
 ---
@@ -361,6 +377,7 @@ Output file: output/all_categories.csv
 - `requests >= 2.31.0`
 - `python-telegram-bot >= 20.0` (for bot only)
 - `python-dotenv >= 1.0.0`
+- `tqdm >= 4.66.0` (for progress bars)
 
 ---
 
